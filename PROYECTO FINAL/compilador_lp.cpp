@@ -212,9 +212,20 @@ void error(const string& esperado) {
         " pero se encontro " + describir(actual())};
 }
 
+// Para un delimitador que falta (; ) ]) el error se ubica justo despues del
+// token anterior, que es donde el programador olvido escribirlo.
+void errorTrasAnterior(const string& esperado) {
+    const Token& p = tokens[pos - 1];
+    int largo = (int)p.lexema.size() + (p.tipo == "TEXTO" ? 2 : 0);
+    throw ErrorSintactico{"Error sintactico en linea " + to_string(p.linea) +
+        ", columna " + to_string(p.columna + largo) + ": falta " + esperado};
+}
+
 void coincidir(const string& tipo, const string& nombre = "") {
-    if (es(tipo)) avanzar();
-    else error(nombre.empty() ? "'" + tipo + "'" : nombre);
+    if (es(tipo)) { avanzar(); return; }
+    string esperado = nombre.empty() ? "'" + tipo + "'" : nombre;
+    if (pos > 0 && (tipo == ";" || tipo == ")" || tipo == "]")) errorTrasAnterior(esperado);
+    error(esperado);
 }
 
 bool esTipoBase() {
